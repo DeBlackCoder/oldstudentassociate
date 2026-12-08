@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Suspense } from 'react';
 import { ArrowRight, CheckCircle, Loader2, XCircle } from 'lucide-react';
+import ApplicationSubmissionNotice from '@/components/forms/ApplicationSubmissionNotice';
 
 function CallbackContent() {
   const searchParams = useSearchParams();
@@ -14,6 +15,7 @@ function CallbackContent() {
   const [status, setStatus] = useState<'loading' | 'paid' | 'failed'>('loading');
   const [applicantName, setApplicantName] = useState('');
   const [applicationRef, setApplicationRef] = useState('');
+  const [showSubmissionNotice, setShowSubmissionNotice] = useState(false);
 
   useEffect(() => {
     if (!reference) return;
@@ -23,6 +25,7 @@ function CallbackContent() {
       .then(data => {
         if (data.success && data.status === 'paid') {
           setStatus('paid');
+          setShowSubmissionNotice(true);
           setApplicantName(data.applicant?.fullName || '');
           setApplicationRef(data.applicant?.applicationRef || reference);
         } else {
@@ -45,6 +48,8 @@ function CallbackContent() {
 
   if (status === 'paid') {
     return (
+      <>
+      {showSubmissionNotice && <ApplicationSubmissionNotice onClose={() => setShowSubmissionNotice(false)} />}
       <div className="flex flex-col items-center text-center gap-5 py-8">
         <div className="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100">
           <CheckCircle className="h-10 w-10 text-emerald-600" />
@@ -79,6 +84,7 @@ function CallbackContent() {
           View Dashboard <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
+      </>
     );
   }
 

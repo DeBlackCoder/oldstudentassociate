@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RegistrationData, clearRegistrationDraft } from '../page';
+import ApplicationSubmissionNotice from '@/components/forms/ApplicationSubmissionNotice';
 
 interface ReviewStepProps {
   data: RegistrationData;
@@ -26,6 +27,7 @@ function SectionHeader({ title, step, onEdit }: { title: string; step: number; o
 export default function ReviewStep({ data, onBack, onEdit, applicationRef, profileSaved, paymentStatus, draftStorageKey, onSaved }: ReviewStepProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [showSubmissionNotice, setShowSubmissionNotice] = useState(false);
   const router = useRouter();
 
   const handleSubmit = async () => {
@@ -45,9 +47,8 @@ export default function ReviewStep({ data, onBack, onEdit, applicationRef, profi
       // Clear saved draft so the form starts fresh next time
       clearRegistrationDraft(draftStorageKey);
       if (result.paymentStatus === 'paid' || paymentStatus === 'paid') {
-        onSaved?.();
         setIsSubmitting(false);
-        router.push('/members/dashboard?tab=application');
+        setShowSubmissionNotice(true);
       } else {
         const ref = result.applicationRef || applicationRef;
         if (!ref) throw new Error('Your form was saved. Open Registration payment in your dashboard to continue.');
@@ -63,6 +64,14 @@ export default function ReviewStep({ data, onBack, onEdit, applicationRef, profi
 
   return (
     <div>
+      {showSubmissionNotice && (
+        <ApplicationSubmissionNotice
+          onClose={() => {
+            setShowSubmissionNotice(false);
+            onSaved?.();
+          }}
+        />
+      )}
       <div className="mb-8">
         <h2 className="text-2xl font-bold text-gray-900 mb-2">Review Your Registration Form</h2>
         <p className="text-gray-600">Check your details before saving. Changes are saved when you use the button below.</p>

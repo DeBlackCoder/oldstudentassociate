@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
+import ApplicationSubmissionNotice from '@/components/forms/ApplicationSubmissionNotice';
 
 interface PaymentChoice {
   applicationRef: string;
@@ -20,6 +21,7 @@ function PaymentChoiceContent() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [submissionNotice, setSubmissionNotice] = useState<boolean | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,10 +55,11 @@ function PaymentChoiceContent() {
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || 'Unable to report your payment.');
       if (result.paymentStatus === 'paid') {
-        router.replace('/members/dashboard?tab=application');
+        setSubmissionNotice(false);
         return;
       }
       setChoice(current => current ? { ...current, paymentClaimStatus: result.paymentClaimStatus, paymentClaimRejectionReason: undefined } : current);
+      setSubmissionNotice(result.paymentClaimStatus === 'pending');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to report your payment.');
     } finally {
@@ -70,6 +73,15 @@ function PaymentChoiceContent() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#ECEBE6] px-4 py-12">
+      {submissionNotice !== null && (
+        <ApplicationSubmissionNotice
+          paymentVerificationPending={submissionNotice}
+          onClose={() => {
+            setSubmissionNotice(null);
+            if (!submissionNotice) router.replace('/members/dashboard?tab=application');
+          }}
+        />
+      )}
       <section className="w-full max-w-xl rounded-3xl border border-white/60 bg-white p-7 shadow-xl sm:p-10">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#1a472a]">Registration payment</p>
         <h1 className="mt-3 text-2xl font-bold text-[#121417]">Have you already paid the ₦2,000 registration fee?</h1>
@@ -82,7 +94,7 @@ function PaymentChoiceContent() {
         {!loading && choice?.paymentClaimStatus === 'pending' ? (
           <div role="status" className="mt-7 rounded-2xl border border-amber-200 bg-amber-50 p-5">
             <p className="flex items-center gap-2 font-semibold text-amber-900"><CheckCircle2 className="h-5 w-5" />Payment report sent</p>
-            <p className="mt-2 text-sm leading-6 text-amber-800">Your application has been submitted. An administrator must verify your in-person payment before it becomes eligible for acceptance review.</p>
+            <p className="mt-2 text-sm leading-6 text-amber-800">Your application and payment report have been submitted. An administrator must verify your in-person payment before reviewing your application for approval.</p>
             <Link href="/members/dashboard?tab=registration-payment" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-amber-900 underline">Check status in your dashboard <ArrowRight className="h-4 w-4" /></Link>
           </div>
         ) : !loading && choice && choice.paymentStatus !== 'paid' ? (
